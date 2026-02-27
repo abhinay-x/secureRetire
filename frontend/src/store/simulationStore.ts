@@ -43,6 +43,11 @@ interface SimulationState {
   loadingFraud: boolean;
   loadingLifeEvent: boolean;
 
+  // ── Error states ────────────────────────────────────────
+  errorRisk: string | null;
+  errorRetirement: string | null;
+  errorFraud: string | null;
+
   // ── Actions ─────────────────────────────────────────────
   fetchRiskScore: () => Promise<void>;
   fetchRetirementSimulation: (
@@ -58,35 +63,45 @@ interface SimulationState {
   clearLifeEvent: () => void;
   addAuditEntry: (entry: AuditEntry) => void;
   loadDemoData: () => void;
+  fetchAllData: () => Promise<void>;
+  resetStore: () => void;
 }
 
-export const useSimulationStore = create<SimulationState>()((set, get) => ({
+const initialState = {
   riskScore: 0,
   riskCategory: "low",
-  riskBreakdown: [],
+  riskBreakdown: [] as RiskBreakdown[],
 
   sustainabilityScore: 0,
   yearsLasted: 0,
   insight: "",
 
   fraudScore: 0,
-  fraudLevel: "low",
-  fraudTriggers: [],
+  fraudLevel: "low" as const,
+  fraudTriggers: [] as FraudTrigger[],
 
-  projectionData: [],
-  lifeEventProjection: null,
+  projectionData: [] as ProjectionYear[],
+  lifeEventProjection: null as ProjectionYear[] | null,
   lifeEventActive: false,
-  activeLifeEvent: null,
+  activeLifeEvent: null as string | null,
 
-  auditLog: [],
+  auditLog: [] as AuditEntry[],
 
   loadingRisk: false,
   loadingRetirement: false,
   loadingFraud: false,
   loadingLifeEvent: false,
 
+  errorRisk: null as string | null,
+  errorRetirement: null as string | null,
+  errorFraud: null as string | null,
+};
+
+export const useSimulationStore = create<SimulationState>()((set, get) => ({
+  ...initialState,
+
   fetchRiskScore: async () => {
-    set({ loadingRisk: true });
+    set({ loadingRisk: true, errorRisk: null });
     try {
       const { data } = await api.get<RiskResult>("/simulation/risk");
       set({
@@ -95,8 +110,10 @@ export const useSimulationStore = create<SimulationState>()((set, get) => ({
         riskBreakdown: data.breakdown,
         loadingRisk: false,
       });
-    } catch {
-      set({ loadingRisk: false });
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.error || "Failed to fetch risk score";
+      set({ loadingRisk: false, errorRisk: msg });
     }
   },
 
@@ -104,7 +121,7 @@ export const useSimulationStore = create<SimulationState>()((set, get) => ({
     corpus: number,
     annualWithdrawal: number
   ) => {
-    set({ loadingRetirement: true });
+    set({ loadingRetirement: true, errorRetirement: null });
     try {
       const { data } = await api.post<RetirementResult>(
         "/simulation/retirement",
@@ -120,13 +137,15 @@ export const useSimulationStore = create<SimulationState>()((set, get) => ({
         insight: data.insight,
         loadingRetirement: false,
       });
-    } catch {
-      set({ loadingRetirement: false });
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.error || "Failed to run retirement simulation";
+      set({ loadingRetirement: false, errorRetirement: msg });
     }
   },
 
   fetchFraudScore: async () => {
-    set({ loadingFraud: true });
+    set({ loadingFraud: true, errorFraud: null });
     try {
       const { data } = await api.get<FraudResult>("/fraud/score");
       set({
@@ -135,8 +154,10 @@ export const useSimulationStore = create<SimulationState>()((set, get) => ({
         fraudTriggers: data.triggers,
         loadingFraud: false,
       });
-    } catch {
-      set({ loadingFraud: false });
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.error || "Failed to fetch fraud score";
+      set({ loadingFraud: false, errorFraud: msg });
     }
   },
 
@@ -178,6 +199,25 @@ export const useSimulationStore = create<SimulationState>()((set, get) => ({
     set((state) => ({
       auditLog: [entry, ...state.auditLog],
     }));
+  },
+
+  // Fetch all dashboard data from API at once
+  fetchAllData: async () => {
+    const { fetchRiskScore, fetchFraudScore, fetchRetirementSimulation } =
+      get();
+
+    // Fire all API calls in parallel – each sets its own loading/error state
+    await Promise.allSettled([
+      fetchRiskScore(),
+      fetchRetirementSimulation(5000000, 300000),
+      fetchFraudScore(),
+    ]);
+
+    // If retirement simulation failed (no profile), fall back to demo data
+    const state = get();
+    if (state.projectionData.length === 0) {
+      get().loadDemoData();
+    }
   },
 
   loadDemoData: () => {
@@ -296,5 +336,9 @@ export const useSimulationStore = create<SimulationState>()((set, get) => ({
       projectionData,
       auditLog: demoAudit,
     });
+  },
+
+  resetStore: () => {
+    set(initialState);
   },
 }));

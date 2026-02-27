@@ -14,8 +14,7 @@ export default function TopNavbar() {
       initial={{ y: -60, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.4, ease: "easeOut", delay: 0.1 }}
-      className="h-[60px] flex items-center justify-between px-6 border-b border-white/6"
-      style={{ background: "rgba(15, 23, 42, 0.5)", backdropFilter: "blur(12px)" }}
+      className="h-[60px] flex items-center justify-between px-6 border-b border-white/10 bg-navy-900/70 backdrop-blur-xl shadow-[0_10px_30px_rgba(0,0,0,0.35)]"
     >
       {/* ── Left: Title ──────────────────────────────────────── */}
       <div className="flex items-center gap-3">
@@ -36,22 +35,19 @@ export default function TopNavbar() {
           <input
             type="text"
             placeholder="Search…"
-            className="w-48 pl-9 pr-3 py-1.5 rounded-lg bg-white/5 border border-white/8 text-xs text-white/70 placeholder:text-white/20 focus:outline-none focus:border-teal-500/30 focus:bg-white/8 transition-all"
+            className="w-64 pl-9 pr-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-white/80 placeholder:text-white/30 focus:outline-none focus:border-teal-400/40 focus:ring-2 focus:ring-teal-500/20 focus:bg-white/10 transition-all"
           />
         </div>
 
         {/* Notifications */}
-        <button className="relative p-2 rounded-lg hover:bg-white/5 transition-colors">
+        <button className="relative p-2 rounded-lg hover:bg-white/10 transition-colors border border-transparent hover:border-white/10">
           <Bell className="w-4 h-4 text-white/40" />
           <span className="absolute top-1 right-1 w-2 h-2 bg-teal-400 rounded-full" />
         </button>
 
         {/* Avatar */}
         <div
-          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white cursor-pointer hover:ring-2 hover:ring-teal-500/30 transition-all"
-          style={{
-            background: "linear-gradient(135deg, #14b8a6, #3b82f6)",
-          }}
+          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white cursor-pointer bg-gradient-to-br from-accent-teal via-accent-blue to-accent-purple shadow-md shadow-accent-blue/30 hover:ring-2 hover:ring-teal-500/30 transition-all"
         >
           {user?.email?.charAt(0).toUpperCase() ?? "U"}
         </div>

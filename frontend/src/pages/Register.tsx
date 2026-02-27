@@ -1,277 +1,190 @@
-/* ──────────────────────────────────────────────────────────────
-   pages/Register.tsx – Registration page
-   ────────────────────────────────────────────────────────────── */
-
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
+import { useState, useEffect } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import { useAuthStore } from "@/store/authStore";
+import AuthLayout from "@/components/auth/AuthLayout";
+import PasswordStrengthMeter from "@/components/auth/PasswordStrengthMeter";
+import { Mail, Lock, User, Eye, EyeOff, Loader2, ChevronRight, CheckCircle2, ShieldCheck, AlertCircle } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Shield,
-  Eye,
-  EyeOff,
-  Loader2,
-  ArrowRight,
-  CheckCircle2,
-} from "lucide-react";
-import { useAuth } from "@/hooks/useAuth";
 
-const registerSchema = z
-  .object({
-    email: z.string().email("Enter a valid email address"),
-    password: z
-      .string()
-      .min(8, "Minimum 8 characters")
-      .regex(/[A-Z]/, "Include at least one uppercase letter")
-      .regex(/[0-9]/, "Include at least one number")
-      .regex(/[^A-Za-z0-9]/, "Include at least one special character"),
-    confirmPassword: z.string(),
-  })
-  .refine((d) => d.password === d.confirmPassword, {
-    message: "Passwords don't match",
-    path: ["confirmPassword"],
-  });
+const registerSchema = z.object({
+  name: z.string().min(2, "Full name required (min 2 chars)"),
+  email: z.string().email("Please enter a valid email address"),
+  password: z.string()
+    .min(8, "Minimum 8 characters required")
+    .regex(/[A-Z]/, "Need one uppercase letter")
+    .regex(/[0-9]/, "Need one numeric character"),
+  confirmPassword: z.string()
+}).refine((d) => d.password === d.confirmPassword, {
+  message: "Passwords do not match",
+  path: ["confirmPassword"]
+});
 
 type RegisterForm = z.infer<typeof registerSchema>;
 
 export default function Register() {
-  const { register: authRegister } = useAuth();
   const navigate = useNavigate();
+  const { register: authRegister } = useAuth();
+  const { isAuthenticated, hasCompletedQuiz } = useAuthStore();
+  
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    watch,
-  } = useForm<RegisterForm>({
-    resolver: zodResolver(registerSchema),
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate(hasCompletedQuiz ? "/dashboard" : "/quiz");
+    }
+  }, [isAuthenticated, hasCompletedQuiz, navigate]);
+
+  const { register, handleSubmit, formState: { errors }, watch } = useForm<RegisterForm>({
+    resolver: zodResolver(registerSchema)
   });
 
   const password = watch("password", "");
-
-  const requirements = [
-    { label: "8+ characters", met: password.length >= 8 },
-    { label: "Uppercase letter", met: /[A-Z]/.test(password) },
-    { label: "Number", met: /[0-9]/.test(password) },
-    { label: "Special character", met: /[^A-Za-z0-9]/.test(password) },
-  ];
 
   const onSubmit = async (data: RegisterForm) => {
     setIsLoading(true);
     setError("");
     try {
-      await authRegister(data.email, data.password);
+      await authRegister(data.email, data.password, data.name);
       setSuccess(true);
       setTimeout(() => navigate("/login"), 1500);
     } catch (err: any) {
-      setError(
-        err?.response?.data?.error || "Registration failed. Please try again."
-      );
+      setError(err?.response?.data?.error || "Registration initialization failed");
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center px-4 relative overflow-hidden"
-      style={{ background: "#020617" }}
+    <AuthLayout 
+      title="Create Account" 
+      subtitle="Start your secure financial journey today"
     >
-      {/* Background gradient orbs */}
-      <div
-        className="absolute top-[-200px] right-[-200px] w-[500px] h-[500px] rounded-full opacity-20 blur-[120px]"
-        style={{ background: "#8b5cf6" }}
-      />
-      <div
-        className="absolute bottom-[-200px] left-[-200px] w-[500px] h-[500px] rounded-full opacity-15 blur-[120px]"
-        style={{ background: "#14b8a6" }}
-      />
-
-      <motion.div
-        initial={{ opacity: 0, y: 30, scale: 0.95 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
-        className="w-full max-w-md relative z-10"
-      >
-        {/* Logo */}
-        <div className="flex items-center justify-center gap-3 mb-8">
-          <div
-            className="w-10 h-10 rounded-xl flex items-center justify-center"
-            style={{
-              background: "linear-gradient(135deg, #14b8a6, #3b82f6)",
-            }}
+      <AnimatePresence mode="wait">
+        {success ? (
+          <motion.div
+            key="success"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="py-12 text-center space-y-4"
           >
-            <Shield className="w-5 h-5 text-white" />
-          </div>
-          <span className="text-xl font-bold tracking-tight text-white">
-            Secure<span className="gradient-text">Retire</span>
-          </span>
-        </div>
+            <div className="w-20 h-20 rounded-3xl bg-emerald-50 border border-emerald-100 flex items-center justify-center mx-auto mb-6 shadow-lg shadow-emerald-500/10">
+              <CheckCircle2 className="w-10 h-10 text-emerald-500" />
+            </div>
+            <h3 className="text-2xl font-black text-slate-900 font-heading">Protocol Verified</h3>
+            <p className="text-slate-500">Identity successfully cataloged. Redirecting...</p>
+          </motion.div>
+        ) : (
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+            {error && (
+              <div className="p-4 rounded-2xl bg-rose-50 border border-rose-100 text-rose-600 text-sm flex items-center gap-3 font-semibold">
+                <AlertCircle className="w-5 h-5" />
+                {error}
+              </div>
+            )}
 
-        {/* Card */}
-        <div className="glass-card p-8">
-          {success ? (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="text-center py-6"
-            >
-              <CheckCircle2 className="w-12 h-12 text-teal-400 mx-auto mb-3" />
-              <h2 className="text-lg font-semibold text-white mb-1">
-                Account Created!
-              </h2>
-              <p className="text-sm text-white/40">Redirecting to login…</p>
-            </motion.div>
-          ) : (
-            <>
-              <div className="text-center mb-6">
-                <h2 className="text-lg font-semibold text-white mb-1">
-                  Create Account
-                </h2>
-                <p className="text-sm text-white/40">
-                  Start planning your retirement
-                </p>
+            <div className="space-y-5">
+              {/* Full Name */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">Full Legal Name</label>
+                <div className="relative group">
+                  <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-blue-600 transition-colors" />
+                  <input
+                    type="text"
+                    {...register("name")}
+                    placeholder="your_name"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-4 pl-12 pr-4 text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500/50 transition-all font-medium"
+                  />
+                </div>
+                {errors.name && <p className="text-[10px] text-rose-500 font-bold ml-1">{errors.name.message}</p>}
               </div>
 
-              <form
-                onSubmit={handleSubmit(onSubmit)}
-                className="space-y-4"
-              >
-                {/* Email */}
-                <div>
-                  <label className="block text-xs font-medium text-white/50 mb-1.5">
-                    Email
-                  </label>
+              {/* Email */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">Email Endpoint</label>
+                <div className="relative group">
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-blue-600 transition-colors" />
                   <input
                     type="email"
                     {...register("email")}
-                    placeholder="you@example.com"
-                    className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder:text-white/20 input-glow transition-all"
+                    placeholder="john@example.com"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-4 pl-12 pr-4 text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500/50 transition-all font-medium"
                   />
-                  {errors.email && (
-                    <p className="text-xs text-red-400 mt-1">
-                      {errors.email.message}
-                    </p>
-                  )}
                 </div>
+                {errors.email && <p className="text-[10px] text-rose-500 font-bold ml-1">{errors.email.message}</p>}
+              </div>
 
-                {/* Password */}
-                <div>
-                  <label className="block text-xs font-medium text-white/50 mb-1.5">
-                    Password
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      {...register("password")}
-                      placeholder="••••••••"
-                      className="w-full px-4 py-2.5 pr-10 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder:text-white/20 input-glow transition-all"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors"
-                    >
-                      {showPassword ? (
-                        <EyeOff className="w-4 h-4" />
-                      ) : (
-                        <Eye className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
-                  {errors.password && (
-                    <p className="text-xs text-red-400 mt-1">
-                      {errors.password.message}
-                    </p>
-                  )}
-
-                  {/* Password requirements */}
-                  <div className="flex flex-wrap gap-2 mt-2">
-                    {requirements.map((req) => (
-                      <span
-                        key={req.label}
-                        className={`text-[10px] px-2 py-0.5 rounded-full border ${
-                          req.met
-                            ? "bg-teal-500/10 text-teal-400 border-teal-500/20"
-                            : "bg-white/3 text-white/25 border-white/8"
-                        } transition-all duration-300`}
-                      >
-                        {req.label}
-                      </span>
-                    ))}
-                  </div>
+              {/* Password */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">Secret Access Key</label>
+                <div className="relative group">
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-blue-600 transition-colors" />
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    {...register("password")}
+                    placeholder="••••••••••••"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-4 pl-12 pr-12 text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500/50 transition-all font-medium"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  </button>
                 </div>
+                <PasswordStrengthMeter password={password} />
+                {errors.password && <p className="text-[10px] text-rose-500 font-bold ml-1">{errors.password.message}</p>}
+              </div>
 
-                {/* Confirm Password */}
-                <div>
-                  <label className="block text-xs font-medium text-white/50 mb-1.5">
-                    Confirm Password
-                  </label>
+              {/* Confirm Password */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">Key Verification</label>
+                <div className="relative group">
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-blue-600 transition-colors" />
                   <input
                     type="password"
                     {...register("confirmPassword")}
-                    placeholder="••••••••"
-                    className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder:text-white/20 input-glow transition-all"
+                    placeholder="••••••••••••"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-4 pl-12 pr-4 text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500/50 transition-all font-medium"
                   />
-                  {errors.confirmPassword && (
-                    <p className="text-xs text-red-400 mt-1">
-                      {errors.confirmPassword.message}
-                    </p>
-                  )}
                 </div>
+                {errors.confirmPassword && <p className="text-[10px] text-rose-500 font-bold ml-1">{errors.confirmPassword.message}</p>}
+              </div>
+            </div>
 
-                {/* Error */}
-                {error && (
-                  <motion.p
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="text-xs text-red-400 text-center py-2 px-3 rounded-lg bg-red-500/10 border border-red-500/20"
-                  >
-                    {error}
-                  </motion.p>
-                )}
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full bg-slate-900 hover:bg-black text-white font-bold py-4 rounded-2xl shadow-xl shadow-slate-900/10 flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50"
+            >
+              {isLoading ? (
+                <Loader2 className="w-6 h-6 animate-spin" />
+              ) : (
+                <>
+                  Generate Identity
+                  <ChevronRight className="w-5 h-5" />
+                </>
+              )}
+            </button>
 
-                {/* Submit */}
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-lg hover:shadow-purple-500/20"
-                  style={{
-                    background:
-                      "linear-gradient(135deg, #8b5cf6, #3b82f6)",
-                  }}
-                >
-                  {isLoading ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <>
-                      Create Account
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-              </form>
-
-              {/* Login link */}
-              <p className="text-center text-xs text-white/30 mt-6">
+            <div className="pt-4 text-center">
+              <p className="text-sm text-slate-500">
                 Already have an account?{" "}
-                <Link
-                  to="/login"
-                  className="text-purple-400 hover:text-purple-300 font-medium transition-colors"
-                >
-                  Sign in
+                <Link to="/login" className="text-blue-600 hover:text-blue-700 font-bold transition-colors">
+                  Login here
                 </Link>
               </p>
-            </>
-          )}
-        </div>
-      </motion.div>
-    </div>
+            </div>
+          </form>
+        )}
+      </AnimatePresence>
+    </AuthLayout>
   );
 }

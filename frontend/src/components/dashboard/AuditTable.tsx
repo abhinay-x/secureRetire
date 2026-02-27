@@ -25,7 +25,7 @@ export default function AuditTable({ entries }: AuditTableProps) {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: 0.6 }}
-      className="glass-card p-4 flex flex-col"
+      className="bg-white border border-slate-200 shadow-sm rounded-xl p-4 flex flex-col"
       style={{ maxHeight: 260 }}
     >
       <div className="flex items-center gap-2 mb-3">
@@ -75,15 +75,15 @@ export default function AuditTable({ entries }: AuditTableProps) {
                   {entry.event_type.replace("_", " ")}
                 </span>
               </span>
-              <span className="text-right text-[11px] text-white/50 font-mono">
+              <span className="text-right text-[11px] text-white/50 font-medium text-sm">
                 {entry.risk_score != null ? entry.risk_score : "—"}
               </span>
-              <span className="text-right text-[11px] text-white/50 font-mono">
+              <span className="text-right text-[11px] text-white/50 font-medium text-sm">
                 {entry.sustainability_score != null
                   ? `${entry.sustainability_score}%`
                   : "—"}
               </span>
-              <span className="text-right text-[11px] text-white/50 font-mono">
+              <span className="text-right text-[11px] text-white/50 font-medium text-sm">
                 {entry.fraud_score != null ? entry.fraud_score : "—"}
               </span>
             </motion.div>

@@ -46,7 +46,7 @@ export default function FraudMonitorPanel({
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: 0.5 }}
-      className="glass-card p-4"
+      className="bg-white border border-slate-200 shadow-sm rounded-xl p-4"
     >
       <div className="flex items-center gap-2 mb-3">
         <ShieldAlert className="w-4 h-4 text-purple-400" />

@@ -10,12 +10,12 @@ import AdvancedDashboard from "@/pages/AdvancedDashboard";
 
 export default function DashboardRoutes() {
   return (
-    <div className="flex h-screen overflow-hidden" style={{ background: "#020617" }}>
+    <div className="flex min-h-screen overflow-hidden bg-gradient-to-br from-navy-950 via-navy-900 to-navy-950">
       {/* Sidebar */}
       <Sidebar />
 
       {/* Main content area */}
-      <div className="flex-1 ml-[220px] flex flex-col h-screen overflow-hidden">
+      <div className="flex-1 ml-[220px] flex flex-col min-h-screen overflow-hidden">
         <TopNavbar />
 
         <main className="flex-1 overflow-hidden">

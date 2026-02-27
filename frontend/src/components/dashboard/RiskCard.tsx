@@ -52,7 +52,7 @@ export default function RiskCard({ score, category, loading }: RiskCardProps) {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: 0.1 }}
-      className={cn("glass-card p-5 flex items-center gap-5", getRiskGlow(category))}
+      className={cn("bg-white border border-slate-200 shadow-sm rounded-xl p-5 flex items-center gap-5", getRiskGlow(category))}
     >
       {/* SVG Ring */}
       <div className="relative w-24 h-24 flex-shrink-0">

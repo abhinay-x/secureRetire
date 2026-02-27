@@ -1,196 +1,158 @@
-/* ──────────────────────────────────────────────────────────────
-   pages/Login.tsx – Login page with glassmorphism form
-   ────────────────────────────────────────────────────────────── */
-
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Shield, Eye, EyeOff, Loader2, ArrowRight } from "lucide-react";
+import { useState, useEffect } from "react";
+import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-
-const loginSchema = z.object({
-  email: z.string().email("Enter a valid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-});
-
-type LoginForm = z.infer<typeof loginSchema>;
+import { useAuthStore } from "@/store/authStore";
+import AuthLayout from "@/components/auth/AuthLayout";
+import { Mail, Lock, Eye, EyeOff, ShieldCheck, ChevronRight, AlertCircle, Fingerprint, Globe } from "lucide-react";
+import { motion } from "framer-motion";
 
 export default function Login() {
-  const { login } = useAuth();
+  const navigate = useNavigate();
+  const { login: authLogin } = useAuth();
+  const { isAuthenticated, hasCompletedQuiz } = useAuthStore();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<LoginForm>({
-    resolver: zodResolver(loginSchema),
-  });
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate(hasCompletedQuiz ? "/dashboard" : "/quiz");
+    }
+  }, [isAuthenticated, hasCompletedQuiz, navigate]);
 
-  const onSubmit = async (data: LoginForm) => {
-    setIsLoading(true);
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     setError("");
+    setIsLoading(true);
+
     try {
-      await login(data.email, data.password);
+      await authLogin(email, password);
     } catch (err: any) {
-      setError(
-        err?.response?.data?.error || "Login failed. Please try again."
-      );
+      setError(err.message || "Invalid authentication credentials");
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center px-4 relative overflow-hidden"
-      style={{ background: "#020617" }}
+    <AuthLayout
+      title="Welcome Back"
+      subtitle="Continue your secure retirement journey"
     >
-      {/* Background gradient orbs */}
-      <div
-        className="absolute top-[-200px] left-[-200px] w-[500px] h-[500px] rounded-full opacity-20 blur-[120px]"
-        style={{ background: "#14b8a6" }}
-      />
-      <div
-        className="absolute bottom-[-200px] right-[-200px] w-[500px] h-[500px] rounded-full opacity-15 blur-[120px]"
-        style={{ background: "#8b5cf6" }}
-      />
-
-      <motion.div
-        initial={{ opacity: 0, y: 30, scale: 0.95 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
-        className="w-full max-w-md relative z-10"
-      >
-        {/* Logo */}
-        <div className="flex items-center justify-center gap-3 mb-8">
-          <div
-            className="w-10 h-10 rounded-xl flex items-center justify-center"
-            style={{
-              background: "linear-gradient(135deg, #14b8a6, #3b82f6)",
-            }}
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {error && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            className="p-4 rounded-2xl bg-rose-50 border border-rose-100 text-rose-600 text-sm flex items-center gap-3 font-semibold"
           >
-            <Shield className="w-5 h-5 text-white" />
-          </div>
-          <span className="text-xl font-bold tracking-tight text-white">
-            Secure<span className="gradient-text">Retire</span>
-          </span>
-        </div>
+            <AlertCircle className="w-5 h-5" />
+            {error}
+          </motion.div>
+        )}
 
-        {/* Card */}
-        <div className="glass-card p-8">
-          <div className="text-center mb-6">
-            <h2 className="text-lg font-semibold text-white mb-1">
-              Welcome back
-            </h2>
-            <p className="text-sm text-white/40">
-              Sign in to your account
-            </p>
-          </div>
-
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            {/* Email */}
-            <div>
-              <label className="block text-xs font-medium text-white/50 mb-1.5">
-                Email
-              </label>
+        <div className="space-y-5">
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">
+              Email Comms
+            </label>
+            <div className="relative group">
+              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-blue-600 transition-colors" />
               <input
                 type="email"
-                {...register("email")}
-                placeholder="you@example.com"
-                className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder:text-white/20 input-glow transition-all"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="commander@secureretire.app"
+                className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-4 pl-12 pr-4 text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500/50 transition-all font-medium"
               />
-              {errors.email && (
-                <p className="text-xs text-red-400 mt-1">
-                  {errors.email.message}
-                </p>
-              )}
             </div>
+          </div>
 
-            {/* Password */}
-            <div>
-              <label className="block text-xs font-medium text-white/50 mb-1.5">
-                Password
+          <div className="space-y-2">
+            <div className="flex items-center justify-between px-1">
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+                Secret Key
               </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  {...register("password")}
-                  placeholder="••••••••"
-                  className="w-full px-4 py-2.5 pr-10 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder:text-white/20 input-glow transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors"
-                >
-                  {showPassword ? (
-                    <EyeOff className="w-4 h-4" />
-                  ) : (
-                    <Eye className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-              {errors.password && (
-                <p className="text-xs text-red-400 mt-1">
-                  {errors.password.message}
-                </p>
-              )}
+              <button type="button" className="text-[10px] text-blue-600 hover:text-blue-700 transition-colors uppercase font-bold tracking-widest">
+                Recover Account
+              </button>
             </div>
-
-            {/* Error */}
-            {error && (
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="text-xs text-red-400 text-center py-2 px-3 rounded-lg bg-red-500/10 border border-red-500/20"
+            <div className="relative group">
+              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-blue-600 transition-colors" />
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••••••"
+                className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-4 pl-12 pr-12 text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500/50 transition-all font-medium"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
               >
-                {error}
-              </motion.p>
-            )}
+                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+              </button>
+            </div>
+          </div>
+        </div>
 
-            {/* Submit */}
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-lg hover:shadow-teal-500/20"
-              style={{
-                background: "linear-gradient(135deg, #14b8a6, #3b82f6)",
-              }}
-            >
-              {isLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <>
-                  Sign In
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
-            </button>
-          </form>
+        <button
+          type="submit"
+          disabled={isLoading}
+          className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-2xl shadow-xl shadow-blue-500/20 flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50"
+        >
+          {isLoading ? (
+            <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+          ) : (
+            <>
+              Initialize Protocol
+              <ChevronRight className="w-5 h-5" />
+            </>
+          )}
+        </button>
 
-          {/* Register link */}
-          <p className="text-center text-xs text-white/30 mt-6">
-            Don't have an account?{" "}
-            <Link
-              to="/register"
-              className="text-teal-400 hover:text-teal-300 font-medium transition-colors"
-            >
-              Create one
+        <div className="pt-4 text-center space-y-6">
+          {/* Cyber Risk Indicator */}
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Login Context</span>
+              <span className="text-[10px] font-black text-emerald-500 uppercase tracking-widest flex items-center gap-1">
+                <ShieldCheck className="w-3 h-3" />
+                Low Risk ✅
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Globe className="w-3.5 h-3.5 text-slate-400" />
+                <span className="text-xs font-bold text-slate-600">Bangalore, IN</span>
+              </div>
+              <span className="text-[10px] font-bold text-slate-400">103.44.2.190</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Fingerprint className="w-3.5 h-3.5 text-slate-400" />
+                <span className="text-xs font-bold text-slate-600">Chrome / MacOS</span>
+              </div>
+              <span className="text-[10px] font-bold text-slate-400">Verified Device</span>
+            </div>
+          </div>
+
+          <div className="h-px bg-slate-100" />
+
+          <p className="text-sm text-slate-500">
+            New to the platform?{" "}
+            <Link to="/register" className="text-blue-600 hover:text-blue-700 font-bold transition-colors">
+              Generate Identity
             </Link>
           </p>
         </div>
-
-        {/* Demo hint */}
-        <p className="text-center text-[10px] text-white/20 mt-4">
-          Demo: demo@secureretire.com / Demo@12345!
-        </p>
-      </motion.div>
-    </div>
+      </form>
+    </AuthLayout>
   );
 }

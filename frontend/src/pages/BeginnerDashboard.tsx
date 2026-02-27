@@ -23,14 +23,18 @@ export default function BeginnerDashboard() {
     lifeEventProjection,
     lifeEventActive,
     insight,
+    fetchAllData,
     loadDemoData,
   } = useSimulationStore();
 
   useEffect(() => {
-    // Load demo data if projection is empty (backend not connected)
-    if (projectionData.length === 0) {
-      loadDemoData();
-    }
+    // Try fetching real API data first
+    fetchAllData().catch(() => {
+      // If all API calls fail, load demo data as fallback
+      if (projectionData.length === 0) {
+        loadDemoData();
+      }
+    });
   }, []);
 
   return (

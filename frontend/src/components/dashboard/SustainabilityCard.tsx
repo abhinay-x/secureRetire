@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { TrendingUp } from "lucide-react";
+import { TrendingUp, Sparkles } from "lucide-react";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -45,39 +45,39 @@ export default function SustainabilityCard({
     requestAnimationFrame(animate);
   }, [score, loading]);
 
-  // Simplified sparkline data (take every 3rd point)
   const sparkData = projectionData.filter((_, i) => i % 3 === 0);
 
-  const scoreColor =
-    score >= 70
-      ? "#14b8a6"
-      : score >= 40
-        ? "#f59e0b"
-        : "#ef4444";
+  const getScoreInfo = (s: number) => {
+    if (s >= 70) return { color: "text-emerald-600", bg: "bg-emerald-50", stroke: "#10b981" };
+    if (s >= 40) return { color: "text-amber-600", bg: "bg-amber-50", stroke: "#f59e0b" };
+    return { color: "text-rose-600", bg: "bg-rose-50", stroke: "#f43f5e" };
+  };
+
+  const info = getScoreInfo(score);
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: 0.2 }}
-      className="glass-card p-5 glow-teal relative overflow-hidden"
+      className="bg-white p-6 rounded-[2rem] border border-slate-200 shadow-sm relative overflow-hidden group hover:shadow-xl hover:-translate-y-1 transition-all"
     >
       {/* Background sparkline */}
-      <div className="absolute inset-0 opacity-20">
+      <div className="absolute inset-x-0 bottom-0 h-1/2 opacity-20 group-hover:opacity-30 transition-opacity">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={sparkData}>
             <defs>
-              <linearGradient id="sparkGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#14b8a6" stopOpacity={0.4} />
-                <stop offset="100%" stopColor="#14b8a6" stopOpacity={0} />
+              <linearGradient id="sustainGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={info.stroke} stopOpacity={0.4} />
+                <stop offset="100%" stopColor={info.stroke} stopOpacity={0} />
               </linearGradient>
             </defs>
             <Area
               type="monotone"
               dataKey="corpus"
-              stroke="#14b8a6"
-              strokeWidth={1.5}
-              fill="url(#sparkGrad)"
+              stroke={info.stroke}
+              strokeWidth={2}
+              fill="url(#sustainGrad)"
               dot={false}
               isAnimationActive={false}
             />
@@ -87,35 +87,34 @@ export default function SustainabilityCard({
 
       {/* Content */}
       <div className="relative z-10">
-        <div className="flex items-center gap-2 mb-3">
-          <TrendingUp className="w-4 h-4 text-teal-400" />
-          <h3 className="text-xs font-semibold text-white/50 uppercase tracking-wider">
-            Sustainability
-          </h3>
+        <div className="flex items-center justify-between mb-6">
+           <div className="flex items-center gap-2">
+              <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
+                <TrendingUp className="w-5 h-5" />
+              </div>
+              <h3 className="font-bold text-[11px] text-slate-400 uppercase tracking-widest">
+                Sustainability
+              </h3>
+           </div>
+           <Sparkles className="w-4 h-4 text-amber-400 opacity-0 group-hover:opacity-100 transition-opacity" />
         </div>
 
         <div className="flex items-baseline gap-1 mb-1">
-          <span
-            className="text-5xl font-extrabold tracking-tight"
-            style={{ color: scoreColor }}
-          >
+          <span className={`font-black text-6xl tracking-tight font-heading ${info.color}`}>
             {animatedScore}
           </span>
-          <span
-            className="text-2xl font-bold"
-            style={{ color: scoreColor, opacity: 0.7 }}
-          >
+          <span className={`font-black text-3xl font-heading opacity-60 ${info.color}`}>
             %
           </span>
         </div>
 
-        <p className="text-xs text-white/40 mb-2">
+        <p className="font-bold text-xs text-slate-500 mb-6">
           30-Year Survival Probability
         </p>
 
         <div className="flex items-center gap-2">
-          <span className="px-2 py-0.5 rounded-full bg-white/5 text-[10px] text-white/50 font-medium">
-            {yearsLasted} years projected
+          <span className={`px-4 py-1.5 rounded-full font-bold text-[10px] uppercase tracking-widest border ${info.bg} ${info.color} border-current/10`}>
+            {yearsLasted} Years Projected
           </span>
         </div>
       </div>

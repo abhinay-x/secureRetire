@@ -17,21 +17,30 @@ export function useAuth() {
     register: authRegister,
     logout: authLogout,
   } = useAuthStore();
-  const { clearProfile } = useUserStore();
+  const { fetchProfile, clearProfile } = useUserStore();
+  const { resetStore } = useSimulationStore();
 
   const login = async (email: string, password: string) => {
     await authLogin(email, password);
+    // Fetch user profile right after login
+    try {
+      await fetchProfile();
+    } catch {
+      // Profile fetch failure shouldn't block dashboard access
+    }
     navigate("/dashboard");
   };
 
-  const register = async (email: string, password: string) => {
-    await authRegister(email, password);
-    navigate("/login");
+  const register = async (email: string, password: string, name: string) => {
+    await authRegister(email, password, name);
+    // Don't navigate here – let the calling component handle navigation
+    // (Register.tsx shows a success state then redirects)
   };
 
   const logout = () => {
     authLogout();
     clearProfile();
+    resetStore();
     navigate("/login");
   };
 
