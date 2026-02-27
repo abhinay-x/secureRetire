@@ -189,13 +189,13 @@ export default function Dashboard() {
                         </div>
                      </div>
                   </div>
-               </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                  </div>
 
-               <div className="lg:flex-1 bg-white rounded-[2.5rem] border border-slate-200 shadow-sm p-8 flex flex-col h-[550px]">
-                  <h3 className="font-bold text-xs text-slate-400 uppercase tracking-[0.2em] mb-8">Risk Distribution</h3>
-                  <div className="flex-1 flex flex-col items-center justify-center py-4">
-                     <RiskDial score={riskScore} />
-                  </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                  <div className="lg:flex-1 bg-white rounded-[2.5rem] border border-slate-200 shadow-sm p-8 flex flex-col h-[550px]">
+                                                                                                                                                                                                                                                                                                                                                                                                                     <h3 className="font-bold text-xs text-slate-400 uppercase tracking-[0.2em] mb-8">Risk Distribution</h3>
+                                                                                                                                                                                                                                                                                                                                                                                                                     <div className="flex-1 flex flex-col items-center justify-center py-4">
+                                                                                                                                                                                                                                                                                                                                                                                                                        <RiskDial score={riskScore} />
+                                                                                                                                                                                                                                                                                                                                                                                                                     </div>
                   <div className="mt-8 p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-3">
                      <div className="flex items-center justify-between">
                         <span className="text-[10px] font-bold text-slate-500">LIQUIDITY</span>

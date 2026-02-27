@@ -90,6 +90,6 @@ def calculate_risk_score(
 
     return {
         "risk_score": score,
-        "risk_category": category,
+        "category": category,
         "breakdown": breakdown,
     }

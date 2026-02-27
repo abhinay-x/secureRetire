@@ -110,8 +110,18 @@ def calculate_fraud_score(
 
     logger.info("Fraud score computed: %d (%s)", score, level)
 
+    # Transform breakdown into the format the frontend expects
+    triggers = [
+        {
+            "trigger": item["signal"],
+            "active": item["triggered"],
+            "description": item["detail"],
+        }
+        for item in breakdown
+    ]
+
     return {
         "fraud_score": score,
-        "fraud_level": level,
-        "breakdown": breakdown,
+        "level": level.lower(),
+        "triggers": triggers,
     }

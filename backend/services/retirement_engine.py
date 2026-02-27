@@ -4,7 +4,7 @@ services/retirement_engine.py – Monte Carlo retirement-sustainability simulato
 Core features
 -------------
 - 100-run Monte Carlo simulation over a 30-year horizon
-- Randomised annual return via normal distribution
+- Randomised annual return via normal distribution (pure Python)
 - Inflation-adjusted expenses every year
 - Stress-test mode (30 % market crash in year 1)
 - Life-event overrides (medical, job_loss)
@@ -12,8 +12,9 @@ Core features
 """
 
 import logging
-import numpy as np
-import pandas as pd
+import math
+import random
+from datetime import datetime
 from utils.anomaly import overspending_check
 
 logger = logging.getLogger(__name__)
@@ -21,6 +22,23 @@ logger = logging.getLogger(__name__)
 # ── Constants ───────────────────────────────────────────────
 NUM_SIMULATIONS = 100
 PROJECTION_YEARS = 30
+
+
+def _gauss(mean: float, std: float, rng: random.Random) -> float:
+    """Generate normal-distributed random value using pure Python."""
+    return rng.gauss(mean, std)
+
+
+def _median(values: list[float]) -> float:
+    """Compute median of a list of floats."""
+    sorted_vals = sorted(values)
+    n = len(sorted_vals)
+    if n == 0:
+        return 0.0
+    mid = n // 2
+    if n % 2 == 0:
+        return (sorted_vals[mid - 1] + sorted_vals[mid]) / 2.0
+    return sorted_vals[mid]
 
 
 def _run_single_simulation(
@@ -31,7 +49,7 @@ def _run_single_simulation(
     return_std: float,
     stress_test: bool = False,
     life_event: str | None = None,
-    rng: np.random.Generator | None = None,
+    rng: random.Random | None = None,
 ) -> dict:
     """
     Execute one 30-year simulation path.
@@ -40,7 +58,7 @@ def _run_single_simulation(
         survived (bool), final_corpus (float), yearly_corpus (list[float])
     """
     if rng is None:
-        rng = np.random.default_rng()
+        rng = random.Random()
 
     balance = corpus
     withdrawal = annual_withdrawal
@@ -48,7 +66,7 @@ def _run_single_simulation(
 
     for year in range(1, PROJECTION_YEARS + 1):
         # ── Annual return (randomised) ──────────────────────
-        annual_return = rng.normal(return_mean, return_std)
+        annual_return = _gauss(return_mean, return_std, rng)
 
         # ── Stress test: 30 % crash in year 1 ──────────────
         if stress_test and year == 1:
@@ -113,10 +131,10 @@ def run_simulation(
 
     Returns
     -------
-    dict with sustainability_score, best/median/worst case,
-    projection_array (median path), and overspending flag.
+    dict with sustainability_score, years_lasted, projection,
+    insight, best/median/worst case, and overspending flag.
     """
-    rng = np.random.default_rng(seed=42)  # reproducible across runs
+    rng = random.Random(42)  # reproducible across runs
     results: list[dict] = []
 
     for _ in range(NUM_SIMULATIONS):
@@ -139,14 +157,36 @@ def run_simulation(
 
     best_case = round(max(final_corpuses), 2)
     worst_case = round(min(final_corpuses), 2)
-    median_case = round(float(np.median(final_corpuses)), 2)
+    median_case = round(_median(final_corpuses), 2)
 
     # Build median projection array (element-wise median across all runs)
-    all_paths = np.array([r["yearly_corpus"] for r in results])
-    median_path = np.median(all_paths, axis=0).round(2).tolist()
+    all_paths = [r["yearly_corpus"] for r in results]
+    num_years = PROJECTION_YEARS + 1
+    median_path: list[float] = []
+    for i in range(num_years):
+        values = [path[i] for path in all_paths if i < len(path)]
+        median_path.append(round(_median(values), 2))
+
+    # Calculate years lasted (median)
+    years_lasted = PROJECTION_YEARS
+    for i, val in enumerate(median_path):
+        if val <= 0 and i > 0:
+            years_lasted = i
+            break
+
+    # Build projection in the format frontend expects: [{year, corpus}]
+    current_year = datetime.now().year
+    projection = [
+        {"year": current_year + i, "corpus": median_path[i]}
+        for i in range(len(median_path))
+    ]
+
+    # Generate AI insight
+    insight = _generate_insight(
+        sustainability_score, years_lasted, corpus, annual_withdrawal, life_event
+    )
 
     # ── Overspending detection ──────────────────────────────
-    # Compare withdrawn amount in projected year 2 vs year 1
     year1_withdrawal = annual_withdrawal
     year2_withdrawal = annual_withdrawal * (1 + inflation_rate)
     overspending = overspending_check(year2_withdrawal, year1_withdrawal, inflation_rate)
@@ -161,13 +201,61 @@ def run_simulation(
 
     return {
         "sustainability_score": sustainability_score,
+        "years_lasted": years_lasted,
+        "projection": projection,
+        "insight": insight,
         "best_case": best_case,
         "median_case": median_case,
         "worst_case": worst_case,
-        "projection_array": median_path,
         "overspending": overspending,
         "simulations_run": NUM_SIMULATIONS,
         "projection_years": PROJECTION_YEARS,
         "stress_test_applied": stress_test,
         "life_event_applied": life_event,
     }
+
+
+def _generate_insight(
+    sustainability_score: float,
+    years_lasted: int,
+    corpus: float,
+    annual_withdrawal: float,
+    life_event: str | None,
+) -> str:
+    """Generate a contextual AI insight based on simulation results."""
+    if life_event == "medical":
+        return (
+            f"Under a medical emergency scenario, your corpus sustainability drops to "
+            f"{sustainability_score}% with funds lasting ~{years_lasted} years. "
+            f"Consider building an emergency health fund of 6-12 months' expenses "
+            f"to protect your retirement savings from unexpected medical costs."
+        )
+    elif life_event == "job_loss":
+        return (
+            f"In a job loss scenario, your sustainability score is {sustainability_score}%. "
+            f"Your corpus would last approximately {years_lasted} years. Building a "
+            f"dedicated emergency fund covering 12-18 months of expenses would significantly "
+            f"reduce the impact on your long-term retirement plan."
+        )
+
+    if sustainability_score >= 85:
+        return (
+            f"Excellent! Your retirement corpus is projected to last {years_lasted} years "
+            f"with a {sustainability_score}% sustainability score. Your financial plan is "
+            f"well-structured. Consider diversifying into index funds for additional stability."
+        )
+    elif sustainability_score >= 60:
+        monthly_extra = round(corpus * 0.005 / 12)
+        return (
+            f"Your retirement corpus is projected to last {years_lasted} years with a "
+            f"{sustainability_score}% sustainability score. Consider increasing monthly "
+            f"SIP contributions by ₹{monthly_extra:,} to extend coverage to 30+ years. "
+            f"Reducing discretionary spending by 10% would improve your score significantly."
+        )
+    else:
+        return (
+            f"Your sustainability score of {sustainability_score}% indicates significant risk. "
+            f"Your corpus may only last {years_lasted} years. Urgent action recommended: "
+            f"increase savings rate, reduce expenses, or consider delaying retirement by "
+            f"2-3 years to build a larger corpus."
+        )

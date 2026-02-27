@@ -36,9 +36,17 @@ def create_app() -> Flask:
 
     # ── Initialise extensions ───────────────────────────────
     db.init_app(app)
-    migrate.init_app(app, db)
+    if migrate is not None:
+        migrate.init_app(app, db)
     jwt.init_app(app)
     cors.init_app(app, resources={r"/*": {"origins": Config.CORS_ORIGINS}})
+
+    # ── Create tables automatically ─────────────────────────
+    with app.app_context():
+        # Import models so SQLAlchemy knows about them
+        import models  # noqa: F401
+        db.create_all()
+        logger.info("Database tables ensured")
 
     # ── Register blueprints ─────────────────────────────────
     from routes.auth import auth_bp

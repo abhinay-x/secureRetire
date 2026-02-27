@@ -290,3 +290,7 @@ python -m venv venv
 .\venv\Scripts\python.exe -c "from app import app; [print(rule.rule, rule.methods) for rule in app.url_map.iter_rules() if not rule.rule.startswith('/static')]"
 
 ```
+
+## DB-table creation
+e:\hackathon\backend\venv\Scripts\python.exe -c "from app import app; from extensions import db; app.app_context().push(); db.create_all(); print('Tables created successfully')"
+e:\hackathon\backend\venv\Scripts\python.exe -c "import psycopg2; conn = psycopg2.connect('postgresql://postgres:123456@localhost:5432/secureretire'); print('DB connected!'); conn.close()" 
